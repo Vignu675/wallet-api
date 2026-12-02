@@ -1,0 +1,22 @@
+# Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Secrets and local config
+.env
+!.env.example
+
+# H2 file database (local persistence)
+data/
+*.mv.db
+*.trace.db
+
+# Local tooling artifacts
+.aiforce*
+.claude/
