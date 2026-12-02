@@ -2,13 +2,14 @@ spring:
   application:
     name: wallet
   datasource:
-    url: jdbc:h2:mem:wallet;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    # File-based H2: survives restarts with zero setup. Override the path with WALLET_DB_PATH.
+    url: jdbc:h2:file:${WALLET_DB_PATH:./data/wallet};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     username: sa
     password: ""
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks it matches
   flyway:
     enabled: true
 

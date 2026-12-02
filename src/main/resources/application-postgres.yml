@@ -1,0 +1,9 @@
+# Activate with SPRING_PROFILES_ACTIVE=postgres (used for the hosted deployment).
+# DATABASE_URL may be a JDBC URL (jdbc:postgresql://host:5432/db) or the postgres://user:pass@host/db
+# form that hosts like Render provide; DatabaseUrlEnvironmentPostProcessor converts the latter.
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
