@@ -29,6 +29,7 @@ class PersistenceRestartTest {
         UUID alice;
         UUID bob;
         UUID transferId;
+        int migrationsAfterFirstStart;
 
         try (ConfigurableApplicationContext first = start()) {
             AccountService accounts = first.getBean(AccountService.class);
@@ -36,6 +37,7 @@ class PersistenceRestartTest {
             bob = accounts.createAccount("Bob").id();
             accounts.deposit(alice, 10_000);
             transferId = first.getBean(TransferService.class).transfer(alice, bob, 3_500).id();
+            migrationsAfterFirstStart = appliedMigrations(first.getBean(JdbcTemplate.class));
         }   // context closed: the "application" is now stopped
 
         try (ConfigurableApplicationContext second = start()) {
@@ -50,11 +52,17 @@ class PersistenceRestartTest {
             JdbcTemplate jdbc = second.getBean(JdbcTemplate.class);
             assertThat(jdbc.queryForObject("select count(*) from ledger_entries", Integer.class)).isEqualTo(3);
             assertThat(jdbc.queryForObject("select count(*) from accounts", Integer.class)).isEqualTo(2);
-            // Flyway's own marker row has a null version; real migrations have one. V1 ran once, not again.
-            assertThat(jdbc.queryForObject(
-                    "select count(*) from flyway_schema_history where version is not null and success = true",
-                    Integer.class)).isEqualTo(1);
+            // Migrations ran on the first start and were NOT applied a second time on restart.
+            assertThat(migrationsAfterFirstStart).isPositive();
+            assertThat(appliedMigrations(jdbc)).isEqualTo(migrationsAfterFirstStart);
         }
+    }
+
+    /** Flyway's own marker row has a null version; real migrations have one. */
+    private static int appliedMigrations(JdbcTemplate jdbc) {
+        return jdbc.queryForObject(
+                "select count(*) from flyway_schema_history where version is not null and success = true",
+                Integer.class);
     }
 
     private ConfigurableApplicationContext start() {

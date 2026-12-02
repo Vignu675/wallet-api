@@ -4,7 +4,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
@@ -14,10 +13,7 @@ import org.hibernate.annotations.Immutable;
 @Entity
 @Immutable
 @Table(name = "transfers")
-public class Transfer {
-
-    @Id
-    private UUID id;
+public class Transfer extends AppendOnlyEntity {
 
     @Column(name = "from_account_id", nullable = false)
     private UUID fromAccountId;
@@ -40,16 +36,12 @@ public class Transfer {
     }
 
     public Transfer(UUID fromAccountId, UUID toAccountId, long amountPaise, Instant now) {
-        this.id = UUID.randomUUID();
+        super(UUID.randomUUID());
         this.fromAccountId = fromAccountId;
         this.toAccountId = toAccountId;
         this.amountPaise = amountPaise;
         this.status = TransferStatus.COMPLETED;
         this.createdAt = now;
-    }
-
-    public UUID getId() {
-        return id;
     }
 
     public UUID getFromAccountId() {

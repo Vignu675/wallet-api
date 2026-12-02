@@ -4,7 +4,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
@@ -17,10 +16,7 @@ import org.hibernate.annotations.Immutable;
 @Entity
 @Immutable
 @Table(name = "ledger_entries")
-public class LedgerEntry {
-
-    @Id
-    private UUID id;
+public class LedgerEntry extends AppendOnlyEntity {
 
     @Column(name = "account_id", nullable = false)
     private UUID accountId;
@@ -48,17 +44,13 @@ public class LedgerEntry {
 
     public LedgerEntry(UUID accountId, LedgerEntryType type, long amountPaise,
                        long balanceAfterPaise, UUID transferId, Instant now) {
-        this.id = UUID.randomUUID();
+        super(UUID.randomUUID());
         this.accountId = accountId;
         this.type = type;
         this.amountPaise = amountPaise;
         this.balanceAfterPaise = balanceAfterPaise;
         this.transferId = transferId;
         this.createdAt = now;
-    }
-
-    public UUID getId() {
-        return id;
     }
 
     public UUID getAccountId() {

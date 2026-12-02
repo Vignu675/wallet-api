@@ -67,7 +67,7 @@ public class TransferServiceImpl implements TransferService {
         ledger.save(new LedgerEntry(toAccountId, LedgerEntryType.TRANSFER_CREDIT,
                 amountPaise, to.getBalancePaise(), transfer.getId(), now));
 
-        log.info("Transfer {} completed: {} paise from {} to {}", transfer.getId(), amountPaise,
+        log.info("Transfer {} applied in transaction (becomes final on commit): {} paise from {} to {}", transfer.getId(), amountPaise,
                 fromAccountId, toAccountId);
         return mapper.toResponse(transfer);
     }

@@ -6,6 +6,8 @@ import com.example.wallet.dto.CreateAccountRequest;
 import com.example.wallet.dto.DepositRequest;
 import com.example.wallet.dto.LedgerEntryResponse;
 import com.example.wallet.service.AccountService;
+import com.example.wallet.service.IdempotentResponse;
+import com.example.wallet.service.WalletCommandService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,15 +26,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccountController {
 
     private final AccountService accountService;
+    private final WalletCommandService commands;
 
-    public AccountController(AccountService accountService) {
+    public AccountController(AccountService accountService, WalletCommandService commands) {
         this.accountService = accountService;
+        this.commands = commands;
     }
 
     @PostMapping
-    public ResponseEntity<AccountResponse> create(@Valid @RequestBody CreateAccountRequest request) {
-        AccountResponse created = accountService.createAccount(request.ownerName());
-        return ResponseEntity.created(URI.create("/api/v1/accounts/" + created.id())).body(created);
+    public ResponseEntity<AccountResponse> create(
+            @RequestHeader(value = IdempotentResponses.KEY_HEADER, required = false) String idempotencyKey,
+            @Valid @RequestBody CreateAccountRequest request) {
+        IdempotentResponse<AccountResponse> result = commands.createAccount(idempotencyKey, request.ownerName());
+        return IdempotentResponses.toEntity(result, URI.create("/api/v1/accounts/" + result.body().id()));
     }
 
     @GetMapping("/{id}")
@@ -45,9 +52,10 @@ public class AccountController {
     }
 
     @PostMapping("/{id}/deposits")
-    public ResponseEntity<LedgerEntryResponse> deposit(@PathVariable UUID id,
-                                                       @Valid @RequestBody DepositRequest request) {
-        LedgerEntryResponse entry = accountService.deposit(id, request.amountPaise());
-        return ResponseEntity.status(201).body(entry);
+    public ResponseEntity<LedgerEntryResponse> deposit(
+            @RequestHeader(value = IdempotentResponses.KEY_HEADER, required = false) String idempotencyKey,
+            @PathVariable UUID id,
+            @Valid @RequestBody DepositRequest request) {
+        return IdempotentResponses.toEntity(commands.deposit(idempotencyKey, id, request.amountPaise()), null);
     }
 }

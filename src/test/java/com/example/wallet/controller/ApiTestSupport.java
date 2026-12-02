@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Small helpers so the integration tests read like the API walkthrough in the README. */
 class ApiTestSupport {
@@ -35,15 +36,35 @@ class ApiTestSupport {
         return id;
     }
 
+    /** Deposit with a fresh, unique Idempotency-Key (the common case in tests). */
     ResultActions deposit(UUID accountId, long paise) throws Exception {
-        return mvc.perform(post("/api/v1/accounts/" + accountId + "/deposits")
-                .contentType(MediaType.APPLICATION_JSON).content("{\"amountPaise\":" + paise + "}"));
+        return deposit(UUID.randomUUID().toString(), accountId, paise);
     }
 
+    ResultActions deposit(String idempotencyKey, UUID accountId, long paise) throws Exception {
+        return mvc.perform(depositRequest(idempotencyKey, accountId, paise));
+    }
+
+    MockHttpServletRequestBuilder depositRequest(String idempotencyKey, UUID accountId, long paise) {
+        MockHttpServletRequestBuilder request = post("/api/v1/accounts/" + accountId + "/deposits")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"amountPaise\":" + paise + "}");
+        return idempotencyKey == null ? request : request.header("Idempotency-Key", idempotencyKey);
+    }
+
+    /** Transfer with a fresh, unique Idempotency-Key (the common case in tests). */
     ResultActions transfer(UUID from, UUID to, long paise) throws Exception {
-        return mvc.perform(post("/api/v1/transfers").contentType(MediaType.APPLICATION_JSON)
+        return transfer(UUID.randomUUID().toString(), from, to, paise);
+    }
+
+    ResultActions transfer(String idempotencyKey, UUID from, UUID to, long paise) throws Exception {
+        return mvc.perform(transferRequest(idempotencyKey, from, to, paise));
+    }
+
+    MockHttpServletRequestBuilder transferRequest(String idempotencyKey, UUID from, UUID to, long paise) {
+        MockHttpServletRequestBuilder request = post("/api/v1/transfers").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fromAccountId\":\"" + from + "\",\"toAccountId\":\"" + to
-                        + "\",\"amountPaise\":" + paise + "}"));
+                        + "\",\"amountPaise\":" + paise + "}");
+        return idempotencyKey == null ? request : request.header("Idempotency-Key", idempotencyKey);
     }
 
     long balance(UUID accountId) throws Exception {
