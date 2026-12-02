@@ -37,25 +37,32 @@ public class WalletCommandService {
     }
 
     /** Creates an account; idempotent only if a key is supplied. */
-    public IdempotentResponse<AccountResponse> createAccount(String idempotencyKey, String ownerName) {
+    public IdempotentResponse<AccountResponse> createAccount(String clientId, String idempotencyKey, String ownerName) {
         if (idempotencyKey == null) {
             return new IdempotentResponse<>(CREATED, accounts.createAccount(ownerName), false);
         }
-        return idempotency.execute(validKey(idempotencyKey), IdempotencyScope.CREATE_ACCOUNT,
+        return idempotency.execute(clientId, validKey(idempotencyKey), IdempotencyScope.CREATE_ACCOUNT,
                 "ownerName=" + ownerName.strip(), CREATED, AccountResponse.class,
                 () -> accounts.createAccount(ownerName));
     }
 
     /** Deposits money; requires an Idempotency-Key. */
-    public IdempotentResponse<LedgerEntryResponse> deposit(String idempotencyKey, UUID accountId, long amountPaise) {
-        return idempotency.execute(requiredKey(idempotencyKey), IdempotencyScope.DEPOSIT,
+    public IdempotentResponse<LedgerEntryResponse> deposit(String clientId, String idempotencyKey, UUID accountId, long amountPaise) {
+        return idempotency.execute(clientId, requiredKey(idempotencyKey), IdempotencyScope.DEPOSIT,
                 accountId + "|" + amountPaise, CREATED, LedgerEntryResponse.class,
                 () -> accounts.deposit(accountId, amountPaise));
     }
 
+    /** Withdraws money; requires an Idempotency-Key. */
+    public IdempotentResponse<LedgerEntryResponse> withdraw(String clientId, String idempotencyKey, UUID accountId, long amountPaise) {
+        return idempotency.execute(clientId, requiredKey(idempotencyKey), IdempotencyScope.WITHDRAWAL,
+                accountId + "|" + amountPaise, CREATED, LedgerEntryResponse.class,
+                () -> accounts.withdraw(accountId, amountPaise));
+    }
+
     /** Transfers money; requires an Idempotency-Key. */
-    public IdempotentResponse<TransferResponse> transfer(String idempotencyKey, UUID from, UUID to, long amountPaise) {
-        return idempotency.execute(requiredKey(idempotencyKey), IdempotencyScope.TRANSFER,
+    public IdempotentResponse<TransferResponse> transfer(String clientId, String idempotencyKey, UUID from, UUID to, long amountPaise) {
+        return idempotency.execute(clientId, requiredKey(idempotencyKey), IdempotencyScope.TRANSFER,
                 from + "|" + to + "|" + amountPaise, CREATED, TransferResponse.class,
                 () -> transfers.transfer(from, to, amountPaise));
     }

@@ -42,16 +42,17 @@ public class IdempotencyServiceImpl implements IdempotencyService {
     }
 
     @Override
-    public <T> IdempotentResponse<T> execute(String key, IdempotencyScope scope, String fingerprint,
+    public <T> IdempotentResponse<T> execute(String clientId, String key, IdempotencyScope scope, String fingerprint,
                                              int successStatus, Class<T> responseType, Supplier<T> action) {
         String requestHash = sha256(fingerprint);
+        String storedScope = clientId + ":" + scope.name();
         for (int attempt = 1; ; attempt++) {
             try {
                 return transaction.execute(txStatus ->
-                        executeInTransaction(key, scope, requestHash, successStatus, responseType, action));
+                        executeInTransaction(key, storedScope, requestHash, successStatus, responseType, action));
             } catch (DataIntegrityViolationException ex) {
                 // Only retry if it really was a lost race on THIS key; any other violation is a real error.
-                boolean lostRace = records.existsByIdempotencyKeyAndScope(key, scope.name());
+                boolean lostRace = records.existsByIdempotencyKeyAndScope(key, storedScope);
                 if (!lostRace || attempt >= MAX_ATTEMPTS) {
                     throw ex;
                 }
@@ -60,10 +61,10 @@ public class IdempotencyServiceImpl implements IdempotencyService {
         }
     }
 
-    private <T> IdempotentResponse<T> executeInTransaction(String key, IdempotencyScope scope, String requestHash,
+    private <T> IdempotentResponse<T> executeInTransaction(String key, String scope, String requestHash,
                                                            int successStatus, Class<T> responseType,
                                                            Supplier<T> action) {
-        Optional<IdempotencyRecord> existing = records.findByIdempotencyKeyAndScope(key, scope.name());
+        Optional<IdempotencyRecord> existing = records.findByIdempotencyKeyAndScope(key, scope);
         if (existing.isPresent()) {
             return replay(existing.get(), key, requestHash, responseType);
         }
@@ -79,7 +80,7 @@ public class IdempotencyServiceImpl implements IdempotencyService {
         if (!stored.getRequestHash().equals(requestHash)) {
             throw new IdempotencyConflictException(key);
         }
-        log.info("Replaying stored response for idempotency key in scope {}", stored.getScope());
+        log.info("Replaying stored response for an idempotency key in scope {}", stored.getScope());
         return new IdempotentResponse<>(stored.getResponseStatus(), deserialize(stored.getResponseBody(), responseType), true);
     }
 

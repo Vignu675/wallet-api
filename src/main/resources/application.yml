@@ -13,6 +13,22 @@ spring:
   flyway:
     enabled: true
 
+server:
+  port: ${PORT:8080}
+
+wallet:
+  security:
+    # Comma-separated list from the environment. Never put real keys in this file.
+    api-keys: ${WALLET_API_KEYS:}
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+
 management:
   endpoints:
     web:

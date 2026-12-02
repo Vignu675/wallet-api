@@ -19,9 +19,11 @@ public interface IdempotencyService {
      * If the action throws (for example insufficient funds), nothing is stored, so a later retry
      * with the same key is evaluated afresh.
      *
+     * @param clientId    identifies the caller (derived from their API key). Keys are scoped per client, so two
+     *                    clients may use the same key string without ever seeing each other's responses.
      * @param fingerprint canonical description of the request payload, hashed for comparison
      * @throws com.example.wallet.exception.IdempotencyConflictException if the key was used with a different payload
      */
-    <T> IdempotentResponse<T> execute(String key, IdempotencyScope scope, String fingerprint,
+    <T> IdempotentResponse<T> execute(String clientId, String key, IdempotencyScope scope, String fingerprint,
                                       int successStatus, Class<T> responseType, Supplier<T> action);
 }

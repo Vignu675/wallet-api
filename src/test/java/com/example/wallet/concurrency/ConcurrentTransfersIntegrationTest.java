@@ -17,6 +17,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -96,6 +97,50 @@ class ConcurrentTransfersIntegrationTest {
         assertThat(balanceA).isEqualTo(OPENING_BALANCE);   // equal numbers each way cancel out exactly
         assertThat(balanceB).isEqualTo(OPENING_BALANCE);
         assertThat(balanceA + balanceB).isEqualTo(totalBefore);
+        LedgerInvariants.assertAllHold(jdbc);
+    }
+
+    @Test
+    void mixed_concurrent_deposits_withdrawals_and_transfers_keep_money_exactly_accounted_for() throws Exception {
+        List<UUID> ids = fundedAccounts(ACCOUNTS);
+        long totalBefore = LedgerInvariants.totalBalance(jdbc);
+        AtomicLong deposited = new AtomicLong();
+        AtomicLong withdrawn = new AtomicLong();
+        Random random = new Random(7);
+
+        List<Callable<Void>> tasks = new ArrayList<>();
+        for (int i = 0; i < RANDOM_TRANSFERS; i++) {
+            UUID account = ids.get(random.nextInt(ids.size()));
+            long amount = 1 + random.nextInt(40_000);
+            switch (random.nextInt(3)) {
+                case 0 -> tasks.add(() -> {
+                    accounts.deposit(account, amount);
+                    deposited.addAndGet(amount);
+                    return null;
+                });
+                case 1 -> tasks.add(() -> {
+                    try {
+                        accounts.withdraw(account, amount);
+                        withdrawn.addAndGet(amount);
+                    } catch (InsufficientFundsException expectedRefusal) {
+                        // refused withdrawals must change nothing; the invariants below prove it
+                    }
+                    return null;
+                });
+                default -> {
+                    UUID other = ids.get((ids.indexOf(account) + 1 + random.nextInt(ids.size() - 1)) % ids.size());
+                    tasks.add(transferTask(account, other, amount, new AtomicInteger(), new AtomicInteger()));
+                }
+            }
+        }
+
+        runConcurrently(tasks);
+
+        assertThat(deposited.get()).isPositive();
+        assertThat(withdrawn.get()).isPositive();
+        assertThat(LedgerInvariants.totalBalance(jdbc))
+                .as("total after == total before + successful deposits - successful withdrawals")
+                .isEqualTo(totalBefore + deposited.get() - withdrawn.get());
         LedgerInvariants.assertAllHold(jdbc);
     }
 

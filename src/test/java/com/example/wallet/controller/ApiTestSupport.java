@@ -51,6 +51,20 @@ class ApiTestSupport {
         return idempotencyKey == null ? request : request.header("Idempotency-Key", idempotencyKey);
     }
 
+    ResultActions withdraw(UUID accountId, long paise) throws Exception {
+        return withdraw(UUID.randomUUID().toString(), accountId, paise);
+    }
+
+    ResultActions withdraw(String idempotencyKey, UUID accountId, long paise) throws Exception {
+        return mvc.perform(withdrawalRequest(idempotencyKey, accountId, paise));
+    }
+
+    MockHttpServletRequestBuilder withdrawalRequest(String idempotencyKey, UUID accountId, long paise) {
+        MockHttpServletRequestBuilder request = post("/api/v1/accounts/" + accountId + "/withdrawals")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"amountPaise\":" + paise + "}");
+        return idempotencyKey == null ? request : request.header("Idempotency-Key", idempotencyKey);
+    }
+
     /** Transfer with a fresh, unique Idempotency-Key (the common case in tests). */
     ResultActions transfer(UUID from, UUID to, long paise) throws Exception {
         return transfer(UUID.randomUUID().toString(), from, to, paise);

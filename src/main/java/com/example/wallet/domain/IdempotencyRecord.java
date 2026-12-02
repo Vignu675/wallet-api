@@ -35,11 +35,11 @@ public class IdempotencyRecord extends AppendOnlyEntity {
         // required by JPA
     }
 
-    public IdempotencyRecord(String idempotencyKey, IdempotencyScope scope, String requestHash,
+    public IdempotencyRecord(String idempotencyKey, String scope, String requestHash,
                              int responseStatus, String responseBody, Instant now) {
         super(UUID.randomUUID());
         this.idempotencyKey = idempotencyKey;
-        this.scope = scope.name();
+        this.scope = scope;
         this.requestHash = requestHash;
         this.responseStatus = responseStatus;
         this.responseBody = responseBody;

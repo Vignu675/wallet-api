@@ -4,5 +4,6 @@ package com.example.wallet.domain;
 public enum IdempotencyScope {
     CREATE_ACCOUNT,
     DEPOSIT,
+    WITHDRAWAL,
     TRANSFER
 }
