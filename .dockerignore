@@ -1,0 +1,10 @@
+target/
+data/
+.git/
+.idea/
+.env
+*.iml
+.github/
+.aiforce*
+.claude/
+README.md
